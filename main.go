@@ -1,1 +1,99 @@
 package main
+
+import (
+	"fmt"
+	"html/template"
+	"net/http"
+	"os"
+
+	"ascii-art/internal/ascii"
+	"ascii-art/internal/loader"
+)
+
+// Data structure passed to the HTML template
+type PageData struct {
+	Result string
+	Input  string
+	Banner string
+}
+
+func main() {
+	// Register route endpoints
+	http.HandleFunc("/", handleIndex)
+	http.HandleFunc("/ascii-art", handleAsciiArt)
+
+	fmt.Println("Server successfully started on http://localhost:8080...")
+	err := http.ListenAndServe(":8080", nil)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Server failed to launch: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+// GET / : Serves the main UI page
+func handleIndex(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/" {
+		http.Error(w, "404 Not Found", http.StatusNotFound)
+		return
+	}
+	if r.Method != http.MethodGet {
+		http.Error(w, "400 Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	tmpl, err := template.ParseFiles("templates/index.html")
+	if err != nil {
+		http.Error(w, "500 Internal Server Error: Template missing", http.StatusInternalServerError)
+		return
+	}
+	tmpl.Execute(w, nil)
+}
+
+// POST /ascii-art : Processes form data and serves the results
+func handleAsciiArt(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "400 Bad Request", http.StatusBadRequest)
+		return
+	}
+
+	input := r.FormValue("text")
+	banner := r.FormValue("banner")
+
+	// Ensure inputs are present
+	if input == "" || banner == "" {
+		http.Error(w, "400 Bad Request: Missing input data", http.StatusBadRequest)
+		return
+	}
+
+	// Strictly validate matching banner options
+	if banner != "standard" && banner != "shadow" && banner != "thinkertoy" {
+		http.Error(w, "404 Not Found: Invalid banner style chosen", http.StatusNotFound)
+		return
+	}
+
+	// 1. REUSE YOUR LOADER PACKAGE
+	bannerLines, err := loader.LoadBanner(banner)
+	if err != nil {
+		http.Error(w, "504 Internal Server Error: Banner file not found", http.StatusNotFound)
+		return
+	}
+
+	// 2. REUSE YOUR ASCII PACKAGE
+	// HTML textareas send actual system linebreaks (\r\n or \n) instead of literal "\\n".
+	// We convert them here so your existing Render logic processes them cleanly!
+	webInput := ascii.ConvertWebNewlines(input)
+	asciiResult := ascii.Render(webInput, bannerLines)
+
+	tmpl, err := template.ParseFiles("templates/index.html")
+	if err != nil {
+		http.Error(w, "500 Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+
+	data := PageData{
+		Result: asciiResult,
+		Input:  input,
+		Banner: banner,
+	}
+	tmpl.Execute(w, data)
+}
