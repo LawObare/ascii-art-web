@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"os"
 
-	"ascii-art/internal/ascii"
-	"ascii-art/internal/loader"
+	"ascii-art-web/internal/ascii"
+	"ascii-art-web/internal/banner"
 )
 
 // Data structure passed to the HTML template
@@ -59,22 +59,22 @@ func handleAsciiArt(w http.ResponseWriter, r *http.Request) {
 	}
 
 	input := r.FormValue("text")
-	banner := r.FormValue("banner")
+	bannerType := r.FormValue("banner")
 
 	// Ensure inputs are present
-	if input == "" || banner == "" {
+	if input == "" || bannerType == "" {
 		http.Error(w, "400 Bad Request: Missing input data", http.StatusBadRequest)
 		return
 	}
 
 	// Strictly validate matching banner options
-	if banner != "standard" && banner != "shadow" && banner != "thinkertoy" {
+	if bannerType != "standard" && bannerType != "shadow" && bannerType != "thinkertoy" {
 		http.Error(w, "404 Not Found: Invalid banner style chosen", http.StatusNotFound)
 		return
 	}
 
 	// 1. REUSE YOUR LOADER PACKAGE
-	bannerLines, err := loader.LoadBanner(banner)
+	bannerLines, err := banner.LoadBanner(bannerType)
 	if err != nil {
 		http.Error(w, "504 Internal Server Error: Banner file not found", http.StatusNotFound)
 		return
@@ -95,7 +95,7 @@ func handleAsciiArt(w http.ResponseWriter, r *http.Request) {
 	data := PageData{
 		Result: asciiResult,
 		Input:  input,
-		Banner: banner,
+		Banner: bannerType,
 	}
 	tmpl.Execute(w, data)
 }
