@@ -18,7 +18,9 @@ type PageData struct {
 }
 
 func main() {
+	fs := http.FileServer(http.Dir("templates/static"))
 	// Register route endpoints
+	http.Handle("/static/", http.StripPrefix("/static/", fs))
 	http.HandleFunc("/", handleIndex)
 	http.HandleFunc("/ascii-art", handleAsciiArt)
 
