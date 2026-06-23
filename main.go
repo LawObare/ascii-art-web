@@ -17,6 +17,11 @@ type PageData struct {
 	Banner string
 }
 
+type ErrorData struct {
+	StatusCode int
+	Message    string
+}
+
 func main() {
 	fs := http.FileServer(http.Dir("templates/static"))
 	// Register route endpoints
@@ -35,9 +40,9 @@ func main() {
 // GET / : Serves the main UI page
 func handleIndex(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
-		http.Error(w, "404 Not Found", http.StatusNotFound)
-		return
-	}
+	renderErrorPage(w, http.StatusNotFound, "404 Page Not Found: The route you requested does not exist.")
+	return
+    }
 	if r.Method != http.MethodGet {
 		http.Error(w, "400 Bad Request", http.StatusBadRequest)
 		return
@@ -49,6 +54,7 @@ func handleIndex(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tmpl.Execute(w, nil)
+
 }
 
 // POST /ascii-art : Processes form data and serves the results
@@ -57,6 +63,7 @@ func handleAsciiArt(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "400 Bad Request", http.StatusBadRequest)
 		return
 	}
+	
 
 	input := r.FormValue("text")
 	bannerType := r.FormValue("banner")
@@ -69,9 +76,9 @@ func handleAsciiArt(w http.ResponseWriter, r *http.Request) {
 
 	// Strictly validate matching banner options
 	if bannerType != "standard" && bannerType != "shadow" && bannerType != "thinkertoy" {
-		http.Error(w, "404 Not Found: Invalid banner style chosen", http.StatusNotFound)
-		return
-	}
+	renderErrorPage(w, http.StatusNotFound, "404 Not Found: The requested template banner type is invalid.")
+	return
+    }
 
 	// 1. REUSE YOUR LOADER PACKAGE
 	bannerLines, err := banner.LoadBanner(bannerType)
@@ -98,4 +105,16 @@ func handleAsciiArt(w http.ResponseWriter, r *http.Request) {
 		Banner: bannerType,
 	}
 	tmpl.Execute(w, data)
+}
+
+
+func renderErrorPage(w http.ResponseWriter, status int, message string) {
+	w.WriteHeader(status) // Crucial: This tells the network layer what code it is (400, 404, 500)
+	tmpl, err := template.ParseFiles("templates/error.html")
+	if err != nil {
+		// Fallback if the error template itself is missing
+		http.Error(w, fmt.Sprintf("%d - Internal Server Error: %s", status, message), status)
+		return
+	}
+	tmpl.Execute(w, ErrorData{StatusCode: status, Message: message})
 }
