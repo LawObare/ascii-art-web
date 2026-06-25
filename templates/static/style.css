@@ -1,9 +1,9 @@
 body { 
-    font-family: Verdana, Geneva, Tahoma, sans-serif; 
+    font-family:'Courier New', Courier, monospace; 
     max-width: 900px; 
     margin: 40px auto; 
     padding: 0 20px; 
-    background-color: #f2f1f5; 
+    background-color: #f0f0f0;                       
     color: #6c246e; 
 }
 textarea { 
@@ -41,8 +41,8 @@ button:hover {
     background-color: #005999; 
 }
 pre { 
-    background-color: #cc0077; 
-    color: rgb(255, 255, 255); 
+    background-color: #000000; 
+    color: rgb(19, 144, 23); 
     padding: 20px; 
     overflow-x: auto; 
     font-family: monospace; 
